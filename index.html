@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Movie Search</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 30px auto; text-align: center; }
+    input, select, button { margin: 5px; padding: 5px; }
+    .movie { border: 1px solid #ccc; margin: 10px 0; padding: 10px; border-radius: 10px; }
+    .pagination button { margin: 3px; }
+  </style>
+</head>
+<body>
+  <h2>Movie Search</h2>
+  <input id="title" placeholder="Enter movie name">
+  <select id="type">
+    <option value="">All</option>
+    <option value="movie">Movie</option>
+    <option value="series">Series</option>
+    <option value="episode">Episode</option>
+  </select>
+  <button onclick="searchMovies(1)">Search</button>
+
+  <div id="results"></div>
+  <div id="pagination"></div>
+  <div id="details"></div>
+
+  <script>
+    const API_KEY = "2951c291";
+
+    const PROXY = "https://api.allorigins.win/raw?url=";
+    const OMDB_URL = "https://www.omdbapi.com/";
+
+    async function searchMovies(page) {
+      const title = document.getElementById('title').value.trim();
+      const type = document.getElementById('type').value;
+      if (!title) return alert('Enter movie title!');
+
+      const url = `${OMDB_URL}?apikey=${API_KEY}&s=${title}&type=${type}&page=${page}`;
+      const res = await fetch(PROXY + encodeURIComponent(url));
+      const data = await res.json();
+      document.getElementById('details').innerHTML = '';
+
+      if (data.Response === "False") {
+        document.getElementById('results').innerHTML = "<p>Movie not found!</p>";
+        document.getElementById('pagination').innerHTML = "";
+        return;
+      }
+
+      document.getElementById('results').innerHTML = data.Search.map(m => `
+        <div class="movie">
+          <b>${m.Title}</b> (${m.Year})<br>
+          <img src="${m.Poster !== 'N/A' ? m.Poster : ''}" width="100"><br>
+          <button onclick="getDetails('${m.imdbID}')">Details</button>
+        </div>
+      `).join('');
+
+      const totalPages = Math.ceil(data.totalResults / 10);
+      document.getElementById('pagination').innerHTML =
+        Array.from({ length: totalPages }, (_, i) =>
+          `<button onclick="searchMovies(${i + 1})">${i + 1}</button>`
+        ).join('');
+    }
+
+    async function getDetails(id) {
+      const url = `${OMDB_URL}?apikey=${API_KEY}&i=${id}&plot=full`;
+      const res = await fetch(PROXY + encodeURIComponent(url));
+      const data = await res.json();
+      document.getElementById('details').innerHTML = `
+        <h3>${data.Title} (${data.Year})</h3>
+        <img src="${data.Poster !== 'N/A' ? data.Poster : ''}" width="150"><br>
+        <p><b>Type:</b> ${data.Type}</p>
+        <p><b>Genre:</b> ${data.Genre}</p>
+        <p><b>Director:</b> ${data.Director}</p>
+        <p><b>Actors:</b> ${data.Actors}</p>
+        <p><b>Rating:</b> ${data.imdbRating}</p>
+        <p><b>Plot:</b> ${data.Plot}</p>`;
+    }
+  </script>
+</body>
+</html>
